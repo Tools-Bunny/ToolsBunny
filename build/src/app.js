@@ -22,11 +22,49 @@ const EV=[
 {c:2,t:"Mon 6:48 PM",h:"Booked into the calendar",d:"The visit lands on the schedule with the address and notes.",m:["them","9 AM. 1204 Oakview Dr."],addr:"1204 Oakview Dr, Austin TX",book:1,lead:"Booked",log:"Inspection booked, Tue 9:00 AM"},
 {c:2,t:"Mon 6:48 PM",h:"A new customer record is created",d:"",m:["us","You're booked for Tuesday at 9:00 AM. We'll send a reminder."],rec:1,log:"Customer record created"},
 {c:3,t:"Tue 8:00 AM",h:"Reminder before the visit",d:"",m:["us","Reminder: your roof inspection is today at 9:00 AM."],log:"Reminder sent"},
-{c:3,t:"Tue 11:30 AM",h:"Estimate sent",d:"Your estimator inspects and prices the job.",m:["us","Dana, your estimate for the roof repair and replacement is in your email."],lead:"Estimate",value:11400,log:"Estimate sent: $11,400"},
+{c:3,t:"Tue 11:30 AM",h:"Estimate sent",d:"Your estimator inspects and prices the job.",m:["us","Dana, here is your estimate for the roof repair and replacement."],card:["📄 Estimate · PDF","Roof repair and replacement · $11,400"],lead:"Estimate",value:11400,log:"Estimate sent: $11,400"},
 {c:4,t:"Fri 10:00 AM",h:"Follow-up happens on its own",d:"Day 3 nudge, so the quote does not go cold.",m:["us","Hi Dana, any questions on the estimate? Happy to walk you through it."],log:"Day 3 follow-up"},
 {c:4,t:"Fri 10:12 AM",h:"Job won",d:"One missed call, turned into booked revenue.",m:["them","No questions. Let's go ahead."],lead:"Won",won:1,log:"Job won: $11,400"},
-{c:4,t:"Next week",h:"Review requested",d:"After the job is done.",m:["us","Thanks Dana! Could you share your experience? [review link]"],log:"Review request sent"}];
+{c:4,t:"Next week",h:"Review requested",d:"After the job is done.",m:["us","Thanks Dana! Could you share your experience?"],card:["☆☆☆☆☆","Ridgeline Roofing · Leave a review"],log:"Review request sent"}];
 const CH=["Missed call","Qualify","Book","Visit and quote","Win"];
+/* ---- shared phone and player ---- */
+const ICO='<svg width="44" height="11" viewBox="0 0 44 11" aria-hidden="true" fill="currentColor"><path d="M0 8h2.500v3H0zM4 6h2.500v5H4zM8 3h2.500v8H8zM12 0h2.500v11H12z"/><rect x="20.500" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="22" y="2" width="14" height="7" rx="1.500"/><path d="M42 3.500v4c2-.5 2-3.500 0-4z"/></svg>';
+const phone=(av,name,sub)=>`<div class="phone"><div class="ptop"><span class="clock"></span><i class="isle"></i>${ICO}</div><div class="pwho"><span class="back" aria-hidden="true">‹</span><span class="av">${av}</span><div>${name}<small>${sub}</small></div></div><div class="pbody"></div><div class="pin"><span class="draft">Text message</span><i aria-hidden="true">↑</i></div><div class="ring" hidden><span class="av">${av}</span><b>${name}</b><small></small><em aria-hidden="true">✆</em></div></div>`;
+const day=t=>t.replace(/ \d.*$/,"");
+/* list = [{t,who,text,card,call}], typing = show dots from the business */
+function thread(box,list,fresh,typing){
+let prev="",html="";
+list.forEach((m,i)=>{const d=day(m.t),now=fresh&&i===list.length-1?" new":"";
+if(d!==prev){html+=`<div class="stamp">${m.t}</div>`;prev=d}
+if(m.call)html+=`<div class="call">✆ Outgoing call · no answer</div>`;
+else html+=`<div class="b ${m.who}${now}">${m.text}</div>${m.card?`<div class="lcard${now}"><b>${m.card[0]}</b><small>${m.card[1]}</small></div>`:""}`});
+const last=list[list.length-1];
+if(typing)html+='<div class="b us dots new" aria-hidden="true"><i></i><i></i><i></i></div>';
+else if(last&&last.who==="them")html+='<div class="seen">Delivered</div>';
+box.innerHTML=html;box.scrollTop=box.scrollHeight}
+/* o: len, loop, kind(n) -> {call}|{who,text}|{}, render(n,shown,typing,fresh), playing */
+function player(el,o){
+const q=s=>el.querySelector(s),still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let n=still?o.len-1:0,playing=!still;
+const later=(f,ms)=>{window.simT=setTimeout(()=>{if(!el.isConnected)return;const r=el.getBoundingClientRect();
+if(document.hidden||r.bottom<80||r.top>innerHeight-80)return later(f,400);f()},ms)};
+const stop=()=>{clearTimeout(window.simT);q(".ring").hidden=true;q(".draft").textContent="Text message";q(".pin").classList.remove("on")};
+const label=()=>{q('[data-a=play]').textContent=playing?"Pause":(n===o.len-1?"Replay":"Play");q(".sh").setAttribute("aria-live",playing?"off":"polite")};
+function show(){stop();o.render(n,n,false,false);label()}
+function settle(){const k=o.kind(n);o.render(n,n,false,true);
+later(()=>{if(n<o.len-1){n++;act()}else if(o.loop){n=0;act()}else{playing=false;label()}},1500+Math.min(1900,(k.text||"").length*24))}
+function act(){stop();const k=o.kind(n);label();
+if(k.call){o.render(n,n-1,false,false);const r=q(".ring"),t=r.querySelector("small");r.hidden=false;r.classList.remove("no");
+let i=0;const tick=()=>{if(i<3){t.textContent="calling"+".".repeat(++i);later(tick,800)}else if(i++===3){t.textContent="No answer";r.classList.add("no");later(tick,1100)}else{r.hidden=true;settle()}};tick()}
+else if(k.who==="us"){o.render(n,n-1,false,false);later(()=>{o.render(n,n-1,true,false);later(settle,Math.min(2000,700+k.text.length*11))},500)}
+else if(k.who==="them"){o.render(n,n-1,false,false);const d=q(".draft"),pin=q(".pin");let i=0;
+const type=()=>{pin.classList.add("on");i+=2;d.textContent=k.text.slice(0,i);if(i<k.text.length)later(type,55);else later(()=>{stop();settle()},350)};later(type,900)}
+else settle()}
+el.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;
+if(b.dataset.ch!==undefined){n=o.chapter(+b.dataset.ch);playing=false;show()}
+else if(b.dataset.a==="play"){playing=!playing;if(playing){if(n===o.len-1)n=0;act()}else show()}
+else{playing=false;n=Math.max(0,Math.min(o.len-1,n+(b.dataset.a==="next"?1:-1)));show()}};
+show();if(playing)act()}
 function sim(el,full){
 clearInterval(window.simT);
 el.innerHTML=`<div class="sim ${full?"full":"mini"}">
@@ -34,7 +72,7 @@ el.innerHTML=`<div class="sim ${full?"full":"mini"}">
 ${full?`<div class="schap">${CH.map((c,i)=>`<button data-ch="${i}">${i+1}. ${c}</button>`).join("")}</div>`:""}
 <div class="sprog"><i></i></div>
 <div class="sgrid">
-<div class="phone"><div class="ptop"><span class="clock"></span><span>5G ▮</span></div><div class="pwho"><span class="av">RR</span><div>Ridgeline Roofing<small>Homeowner's phone</small></div></div><div class="pbody"></div><div class="pin">Text message</div></div>
+${phone("RR","Ridgeline Roofing","Homeowner's phone")}
 <div class="dash">
 <div class="dtop"><b>Ridgeline Roofing</b><span>Owner dashboard · sample data</span></div>
 <div class="toast" hidden></div>
@@ -45,17 +83,15 @@ ${full?'<div class="card"><h4>Activity</h4><ul class="log"></ul></div>':""}
 </div></div>
 <p class="snote">Illustration with a made-up business, homeowner and job value. Results vary. Texting features need carrier registration and setup.</p></div>`;
 const q=s=>el.querySelector(s),money=n=>"$"+n.toLocaleString("en-US");
-const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let n=still?EV.length-1:0,playing=!still;
-function draw(){
-const past=EV.slice(0,n+1),e=EV[n],has=k=>past.find(x=>x[k]),last=k=>[...past].reverse().find(x=>x[k])?.[k];
+function render(n,k,typing,fresh){
+
+const past=EV.slice(0,k+1),e=EV[k]||{},cur=EV[n],has=key=>past.find(x=>x[key]),last=key=>[...past].reverse().find(x=>x[key])?.[key];
 const stage=last("lead"),val=last("value")||0,won=!!has("won"),name=last("name");
-q(".sh").setAttribute("aria-live",playing?"off":"polite");q(".sh").textContent=e.h;q(".sd").textContent=e.t+(e.d?" · "+e.d:"");q(".clock").textContent=e.t.replace(/^\w{3} /,"");
+q(".sh").textContent=cur.h;q(".sd").textContent=cur.t+(cur.d?" · "+cur.d:"");q(".clock").textContent=cur.t.replace(/^\w{3} | [AP]M$/g,"").replace("Next week","10:00");
 q(".sprog i").style.width=(n+1)/EV.length*100+"%";
-q('[data-a=play]').textContent=playing?"Pause":(n===EV.length-1?"Replay":"Play");
-el.querySelectorAll("[data-ch]").forEach(b=>b.className=+b.dataset.ch===e.c?"on":+b.dataset.ch<e.c?"done":"");
-const body=q(".pbody");body.innerHTML=(has("missed")?'<div class="call">Outgoing call · no answer</div>':"")+past.filter(x=>x.m).map((x,i,a)=>`<div class="b ${x.m[0]}${x===e?" new":""}">${x.m[1]}</div>`).join("");body.scrollTop=body.scrollHeight;
-const t=q(".toast"),al=e.alert||(e.missed?"Missed call · (512) 555-0147":e.book?"New booking: Tue 9:00 AM":e.won?"Job won: $11,400":"");t.hidden=!al;t.textContent=al;t.className="toast"+(e.won?" good":e.book?"":" warn");
+el.querySelectorAll("[data-ch]").forEach(b=>b.className=+b.dataset.ch===cur.c?"on":+b.dataset.ch<cur.c?"done":"");
+thread(q(".pbody"),past.filter(x=>x.m||x.missed).map(x=>({t:x.t,call:x.missed,who:x.m?.[0],text:x.m?.[1],card:x.card})),fresh&&(e.m||e.missed),typing);
+const t=q(".toast"),al=e.alert||(e.missed?"Missed call · (512) 555-0147":e.book?"New booking: Tue 9:00 AM":e.won?"Job won: $11,400":"");t.hidden=!al;t.innerHTML=`<small>ToolsBunny · now</small>${al}`;t.className="toast"+(e.won?" good":e.book?"":" warn");
 q(".k1").textContent=has("lead")?1:0;q(".k2").textContent=has("book")?1:0;q(".k3").textContent=money(won?0:val);q(".k4").textContent=money(won?val:0);q(".rev").classList.toggle("hit",won);
 const days=["Mon 14","Tue 15","Wed 16","Thu 17","Fri 18"],busy={"0-1":"Gutter repair","2-2":"Crew: Elm St","3-0":"Inspection","4-2":"Material drop"};
 q(".cal").innerHTML='<span></span>'+days.map(d=>`<b>${d}</b>`).join("")+["9 AM","11 AM","2 PM"].map((h,r)=>`<em>${h}</em>`+days.map((d,c)=>{if(c===1&&r===0&&has("book"))return `<span class="ev hot${e.book?" new":""}">Dana Miller<small>Leak inspection</small></span>`;if(e.slots&&c===1&&(r===0||r===2))return '<span class="ev open">Offered</span>';return busy[c+"-"+r]?`<span class="ev">${busy[c+"-"+r]}</span>`:"<span></span>"}).join("")).join("");
@@ -63,15 +99,7 @@ q(".rec").innerHTML=has("lead")?`<div class="who"><span class="av">${name?"DM":"
 q(".pipe").innerHTML=["New","Booked","Estimate","Won"].map(s=>`<div><small>${s}</small>${stage===s?`<span class="job${e.lead?" new":""}">Dana M.${val?"<br>"+money(val):""}</span>`:""}</div>`).join("");
 const lg=q(".log");if(lg)lg.innerHTML=past.filter(x=>x.log).reverse().map(x=>`<li><time>${x.t}</time>${x.log}</li>`).join("");
 }
-let wait=0;
-function run(){clearInterval(window.simT);if(!playing)return;window.simT=setInterval(()=>{if(!el.isConnected)return clearInterval(window.simT);if(document.hidden)return;
-if(n<EV.length-1){n++;draw()}else if(!full){if(++wait>2){wait=0;n=0;draw()}}else{playing=false;clearInterval(window.simT);draw()}},full?2600:2100)}
-el.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;
-if(b.dataset.ch!==undefined){n=EV.findIndex(x=>x.c===+b.dataset.ch);playing=false}
-else if(b.dataset.a==="play"){playing=!playing;if(playing&&n===EV.length-1)n=0}
-else{playing=false;n=Math.max(0,Math.min(EV.length-1,n+(b.dataset.a==="next"?1:-1)))}
-run();draw()};
-draw();run();
+player(el,{len:EV.length,loop:!full,render,chapter:c=>EV.findIndex(x=>x.c===c),kind:n=>{const x=EV[n];return x.missed?{call:1}:x.m?{who:x.m[0],text:x.m[1]}:{}}});
 }
 /* scenarios for the other services: s = [time, headline, message|0, kpi values, rows changed, log] */
 const SV={
@@ -90,7 +118,7 @@ recall:{tab:"Past-customer recall",who:"Past customer's phone",kpi:["Due for ser
 ["Thu 4:00 PM","No reply is left alone, not spammed",0,0,{1:"Retry next month"},"Lena moved to next month"]]},
 reviews:{tab:"Review requests",who:"Customer's phone",kpi:["Jobs completed","Requests sent","Opened","Reviews posted"],table:"Finished jobs",rows:[["Dana M. · Roof repair","$11,400","Completed"],["Sam W. · Gutter repair","$420","Open complaint"]],s:[
 ["Fri 3:00 PM","A job is marked complete","",["2","0","0","0"],{},"Jobs checked"],
-["Fri 5:00 PM","The review request goes out",["us","Thanks Dana! If you have a minute, you can share your experience here: [review link]"],["2","1","0","0"],{0:"Requested"},"Request sent to Dana"],
+["Fri 5:00 PM","The review request goes out",["us","Thanks Dana! If you have a minute, you can share your experience here."],["2","1","0","0"],{0:"Requested"},"Request sent to Dana"],
 ["Fri 5:01 PM","Complaints go to a person first",0,0,{1:"Call customer"},"Sam flagged for a call"],
 ["Sat 9:10 AM","The customer opens the link",0,["2","1","1","0"],{0:"Link opened"},"Link opened"],
 ["Sat 9:18 AM","Honest review posted",["them","Done. Posted a review."],["2","1","1","1"],{0:"Reviewed"},"New review on your page"]]},
@@ -103,22 +131,18 @@ admin:{tab:"Back-office admin",who:"Your office inbox",kpi:["New entries","Recor
 function sim2(el,key){
 clearInterval(window.simT);const v=SV[key];
 el.innerHTML=`<div class="sim full"><div class="sbar"><div><b class="sh" aria-live="polite"></b><span class="sd"></span></div><div class="sctl"><button data-a="prev" aria-label="Previous step">‹</button><button data-a="play"></button><button data-a="next" aria-label="Next step">›</button></div></div><div class="sprog"><i></i></div>
-<div class="sgrid"><div class="phone"><div class="ptop"><span class="clock"></span><span>5G ▮</span></div><div class="pwho"><span class="av">RR</span><div>Ridgeline<small>${v.who}</small></div></div><div class="pbody"></div><div class="pin">Message</div></div>
+<div class="sgrid">${phone("RR","Ridgeline",v.who)}
 <div class="dash"><div class="dtop"><b>${v.tab}</b><span>Owner dashboard · sample data</span></div><div class="kpis"></div><div class="card"><h4>${v.table}</h4><div class="tbl"></div></div><div class="card"><h4>Activity</h4><ul class="log"></ul></div></div></div>
 <p class="snote">Illustration with made-up names and amounts. Results vary. Some features need setup and carrier registration.</p></div>`;
-const q=s=>el.querySelector(s),still=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let n=still?v.s.length-1:0,playing=!still;
-function draw(){const past=v.s.slice(0,n+1),e=v.s[n],kp=[...past].reverse().find(x=>x[3])[3],rows=v.rows.map(r=>[...r]);
+const q=s=>el.querySelector(s);
+function render(n,k,typing,fresh){const past=v.s.slice(0,k+1),e=v.s[k],cur=v.s[n],kp=[...past].reverse().find(x=>x[3])?.[3]||v.kpi.map((_,i)=>i?v.s[0][3][i]:"0"),rows=v.rows.map(r=>[...r]);
 past.forEach(x=>{for(const i in x[4])rows[i][2]=x[4][i]});
-q(".sh").textContent=e[1];q(".sd").textContent=e[0];q(".clock").textContent=e[0].replace(/^\w{3} /,"");q(".sprog i").style.width=(n+1)/v.s.length*100+"%";
-q('[data-a=play]').textContent=playing?"Pause":(n===v.s.length-1?"Replay":"Play");
-const b=q(".pbody");b.innerHTML=past.filter(x=>x[2]).map(x=>`<div class="b ${x[2][0]}${x===e?" new":""}">${x[2][1]}</div>`).join("");b.scrollTop=b.scrollHeight;
+q(".sh").textContent=cur[1];q(".sd").textContent=cur[0];q(".clock").textContent=cur[0].replace(/^\w{3} | [AP]M$/g,"");q(".sprog i").style.width=(n+1)/v.s.length*100+"%";
+thread(q(".pbody"),past.filter(x=>x[2]).map(x=>({t:x[0],who:x[2][0],text:x[2][1],card:key==="reviews"&&x[5].startsWith("Request sent")?["☆☆☆☆☆","Leave a review"]:0})),fresh&&e?.[2],typing);
 q(".kpis").innerHTML=v.kpi.map((k,i)=>`<div><small>${k}</small><b>${kp[i]}</b></div>`).join("");
-q(".tbl").innerHTML=rows.map((r,i)=>`<div class="tr${e[4][i]?" new":""}"><span>${r[0]}</span><span>${r[1]}</span><i class="tag">${r[2]}</i></div>`).join("");
+q(".tbl").innerHTML=rows.map((r,i)=>`<div class="tr${e?.[4][i]?" new":""}"><span>${r[0]}</span><span>${r[1]}</span><i class="tag">${r[2]}</i></div>`).join("");
 q(".log").innerHTML=past.map(x=>`<li><time>${x[0]}</time>${x[5]}</li>`).reverse().join("")}
-function run(){clearInterval(window.simT);if(!playing)return;window.simT=setInterval(()=>{if(!el.isConnected)return clearInterval(window.simT);if(document.hidden)return;if(n<v.s.length-1)n++;else{playing=false;clearInterval(window.simT)}draw()},2600)}
-el.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;if(b.dataset.a==="play"){playing=!playing;if(playing&&n===v.s.length-1)n=0}else{playing=false;n=Math.max(0,Math.min(v.s.length-1,n+(b.dataset.a==="next"?1:-1)))}run();draw()};
-draw();run()}
+player(el,{len:v.s.length,render,kind:n=>{const m=v.s[n][2];return m?{who:m[0],text:m[1]}:{}}});}
 function demos(){const tabs=[["reply","Instant lead reply"],...Object.entries(SV).map(([k,v])=>[k,v.tab])];
 const open=k=>{const old=$("dsim"),el=document.createElement("div");el.id="dsim";old.replaceWith(el);$("dtabs").querySelectorAll("button").forEach(b=>{const on=b.dataset.k===k;b.classList.toggle("c",on);b.setAttribute("aria-pressed",on)});k==="reply"?sim(el,true):sim2(el,k)};
 $("dtabs").innerHTML=tabs.map(t=>`<button class="btn" data-k="${t[0]}">${t[1]}</button>`).join("");$("dtabs").onclick=e=>{const b=e.target.closest("button");if(b)open(b.dataset.k)};
@@ -240,15 +264,7 @@ const compare=()=>sec("Compare plans",tbl(["Feature","Solo","Growth","Pro"],[["M
 const staff=()=>sec("ToolsBunny vs. Hiring Additional Office Staff",tbl(["","ToolsBunny","Additional employee"],[["Monthly cost","$199–$399 subscription","Wages, payroll taxes and any benefits"],["Initial setup","$299–$499 one time","Recruiting and training time"],["Availability","Configured automatic replies run any hour","Scheduled working hours"],["Repetitive follow-up","Sent on a set schedule","Competes with other duties"],["Lead response","Automatic first text","Depends on who is free"],["Scalability","Change plan","Hire and train more"],["Management","You approve messages and rules","Ongoing supervision"],["Human judgment","Limited: hands off to you","Strong"],["Complex customers","Your team handles them","Can handle them directly"]])+`<p>ToolsBunny automates configured repetitive communication and follow-up workflows, allowing your team to focus on work that requires human judgment.</p>`);
 const how=sec("How ToolsBunny works",box([["1. Onboarding","You share your services, hours, service area and how you want customers answered. We set up the messages for your approval."],["2. Workflows run","Missed calls and new leads get a text. Estimates and quotes get follow-ups until the customer replies or opts out."],["3. You take over","You are notified when someone is ready to book or needs a person."]]));
 const trust=sec("What to expect",box([["Remote service","ToolsBunny operates remotely from India and serves US contractors. Work is arranged online and in writing."],["Your customer data","Used to run your follow-up workflows. See our <a href='/privacy/'>Privacy Policy</a>."],["Limits","We do not answer live calls as a receptionist or guarantee booked jobs. Texting is subject to consent rules and carrier delivery."]]));
-const demo=`<div id="demo7" class="demo"><p><b>Sample demonstration data.</b> Not a real customer account.</p><ol id="dsteps"></ol><div class="screen" id="dscr" aria-live="polite"></div><p id="dstat"></p><button class="btn" id="dback">Back</button><button class="btn c" id="dnext">Next step</button></div>`;
-function runDemo(){if(!$("demo7"))return;let n=0,when="Tuesday 9 AM";
-const S7=["Incoming call","Missed call","Automatic text","Customer replies","Follow-up","Appointment","Contractor alert"];
-const draw=()=>{const m=[[2,"a","Sorry we missed you, this is Sample Roofing Co. How can we help?"],[3,"z","My roof is leaking. Can someone take a look?"],[4,"a","We can. Does Tuesday 9 AM or Wednesday 2 PM work?"],[5,"z",when+" works."]];
-$("dsteps").innerHTML=S7.map((s,i)=>`<li class="${i==n?"on":i<n?"done":""}">${s}</li>`).join("");
-$("dscr").innerHTML=(n==0?"<div class='call'>📞 Incoming call · (555) 010-0142</div>":"<div class='call'>Missed call · (555) 010-0142</div>")+m.filter(x=>x[0]<=n).map(x=>`<div class="b ${x[1]}">${x[2]}</div>`).join("")+(n==4?`<button class="btn" data-w="Tuesday 9 AM">Reply “Tuesday”</button><button class="btn" data-w="Wednesday 2 PM">Reply “Wednesday”</button>`:"")+(n==6?`<div class="call">🔔 To contractor: roof leak inspection booked, ${when}.</div>`:"");
-$("dstat").textContent="Lead status: "+["Calling","Missed","Contacted","Replied","Following up","Booked","Booked"][n]+" · Appointment: "+(n<5?"Not set":when);
-$("dback").disabled=!n;$("dnext").textContent=n==6?"Restart demo":"Next step"};
-$("dnext").onclick=()=>{n=n==6?0:n+1;draw()};$("dback").onclick=()=>{n--;draw()};$("dscr").onclick=e=>{const w=e.target.dataset.w;if(w){when=w;n=5;draw()}};draw()}
+const demo=`<div id="demo7"></div>`;
 const FQ=[["How long is the free trial?","30 days."],["What does it cost afterwards?","Solo $199, Growth $249 or Pro $399 per month, plus a one-time setup fee of $299, $349 or $499. Prices are the same in every US state."],["Does it replace my office staff?","No. It handles configured repetitive follow-up. People handle judgment calls."],["Where are you based?","We operate remotely from India and serve US contractors."]];
 P.home=()=>`<section class="hero"><h1>Never Lose Another Contractor Lead to a Missed Call.</h1><p>ToolsBunny helps US contractors respond to missed calls, follow up on estimates, book appointments and recover lost opportunities — without adding office staff.</p>${go}<a class="btn" href="#demo7">Watch Live Demo</a></section>${sec("See a missed call become an appointment",demo)}${how}${sec("Services",cards(S))}${sec("Industries served",`<p><a href="${U("roofing")}">Roofing</a>, <a href="${U("hvac")}">HVAC</a>, <a href="${U("plumbing")}">plumbing</a>, <a href="${U("solar")}">solar</a>, <a href="${U("remodeling")}">remodeling</a>, <a href="${U("restoration")}">restoration</a>, <a href="${U("pest-control")}">pest control</a> and more.</p>`)}${sec("Why contractors choose ToolsBunny",box([["Done for you","We configure the workflows with you."],["Built for the field","Customers hear back while you are on a job."],["Clear pricing","Three plans, the same nationwide."]]))}${sec("Pricing",plans()+`<p><a href="${U("pricing")}">Compare all features</a></p>`)}${trust}${faq(FQ)}${end("Answer the next missed call, even when you can’t.")}`;
 P.pricing=()=>`<h1>Contractor Lead Follow-Up Pricing</h1><p>Three plans. One price across the US. Each starts with a 30-Day Free Trial.</p>${plans()}${compare()}${staff()}${faq(FQ.slice(0,3))}${end("Try ToolsBunny Free for 30 Days")}`;
@@ -258,7 +274,7 @@ plumbing:["Missed Call Text Back for Plumbing Companies","When water is on the f
 for(const [k,[h,i,pr,sc,wf,lim,q]] of Object.entries(TR)){delete (window.TBC||{})[k];P[k]=()=>`<section class="hero"><h1>${h}</h1><p>${i}</p>${go}</section>${sec("Where leads slip",box(pr))}${sec("A missed-call scenario",`<p>${sc}</p><p><small>Illustrative example.</small></p>`)}${sec("Response and estimate follow-up",`<p>${wf}</p><p>Every customer can opt out of texts, and anything unusual goes to you.</p>`)}${sec("Benefits and limitations",`<p>Faster first replies and fewer forgotten estimates. ${lim}</p>`)}<p><a href="${U("pricing")}">See plans and pricing</a> · <a href="${U("demo")}">Try the demo</a></p>${faq(q)}${end("Try ToolsBunny Free for 30 Days")}`}
 for(const k of["home","pricing"])delete (window.TBC||{})[k];
 const ab=P.about;delete (window.TBC||{}).about;P.about=()=>ab()+sec("Why ToolsBunny exists",`<p>Contractors lose enquiries when they are too busy working to reply. ToolsBunny sets up the follow-up for them.</p>`)+how+trust;
-init.home=runDemo;init.pricing=()=>{};
+init.home=()=>{const e=$("demo7");e&&sim(e,true)};init.pricing=()=>{};
 if(!$("app").firstElementChild)$("app").innerHTML=tbc(PAGE)||P[PAGE]();
 hideEmoji(document.body);
 init[PAGE]?.();closeAll();
