@@ -111,7 +111,7 @@ def full_head(k):
 for k in pages:
     r=rendered[k];dest=R+('/index.html' if k=='home' else '/404.html' if k=='404' else f'/{P(k)}/index.html')
     os.makedirs(os.path.dirname(dest),exist_ok=True)
-    open(dest,'w').write(shell(k,full_head(k),r['nav'],r['app'],r['foot']))
+    open(dest,'w').write(re.sub(r'href="/([a-z-]+)/',lambda m:f'href="/{P(m[1])}/',shell(k,full_head(k),r['nav'],r['app'],r['foot'])))
 for _o,_n in SL.items():
     if _o!=_n and os.path.isdir(R+'/'+_o): shutil.rmtree(R+'/'+_o)
 # the old /admin/ page moved to /back-office/ (see _redirects)

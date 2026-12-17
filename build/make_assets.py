@@ -12,7 +12,7 @@ og=f'''<html><body style="margin:0;width:1200px;height:630px;background:#fff8f0;
 <div style="position:absolute;left:72px;top:64px;width:460px">{logo.replace('<svg ','<svg style="width:100%;height:auto" ',1)}</div>
 <div style="position:absolute;left:72px;top:230px;width:760px;font-weight:800;font-size:84px;line-height:1.02;letter-spacing:-1px">Miss the call.<br>Still win the job.</div>
 <div style="position:absolute;left:72px;top:470px;width:760px;font-size:32px;font-weight:600">Lead follow-up for US home-service businesses</div>
-<div style="position:absolute;left:72px;top:540px;background:#ff7a59;border:4px solid #2b2540;border-radius:99px;padding:10px 28px;font-size:28px;font-weight:700">Free 14-day pilot</div>
+<div style="position:absolute;left:72px;top:540px;background:#ff7a59;border:4px solid #2b2540;border-radius:99px;padding:10px 28px;font-size:28px;font-weight:700">30-Day Free Trial</div>
 <div style="position:absolute;right:72px;bottom:48px;font-size:28px;font-weight:700">toolsbunny.com</div></body></html>'''
 msvg=mark_svg.replace("<svg ",'<svg style="width:100%;height:100%" ',1)
 mk='<html><body style="margin:0;background:#fff8f0"><div style="width:100vw;height:100vh">'+msvg+'</div></body></html>'

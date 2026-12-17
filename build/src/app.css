@@ -94,3 +94,5 @@ summary{display:flex;align-items:center}
 .toc{font-size:15px;line-height:2}
 .tbl tbody th a{display:inline-block;padding:12px 0;min-height:44px}
 .tbl td a,.toc a{display:inline-block;padding:11px 4px;min-height:44px}
+
+.hero h1{max-width:18ch;font-size:clamp(2rem,5vw,3.4rem);line-height:1.1}.plans{grid-template-columns:repeat(3,1fr)}.plans .pop{border:3px solid currentColor}.plans small{font-size:1rem}@media(max-width:800px){.plans{grid-template-columns:1fr}}.demo ol{display:flex;flex-wrap:wrap;gap:8px 24px}.demo li.on{font-weight:700}.demo li.done{opacity:.6}.screen{border:1px solid;border-radius:12px;padding:16px;max-width:440px;min-height:300px;display:flex;flex-direction:column;gap:8px}.final{margin-top:48px;text-align:center}
