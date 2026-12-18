@@ -23,7 +23,7 @@ NM = {'roofing': 'roofing', 'hvac': 'HVAC', 'plumbing': 'plumbing', 'solar': 'so
       'landscaping': 'landscaping', 'restoration': 'water damage restoration', 'foundation-repair': 'foundation repair', 'remodeling': 'remodeling'}
 for t in T: t['nm'] = NM[t['slug']]
 TB = {t['slug']: t for t in T}
-TOOLS = 'tools such as Jobber or Housecall Pro'
+TOOLS = 'your existing CRM or field-service system, where the required access and connection are supported'
 
 def link(slug, text=None): return f'<a href="/{SL.get(slug, slug)}/">{e(text or TB[slug]["n"])}</a>'
 def lc(s): return s[0].lower() + s[1:]
@@ -35,10 +35,10 @@ def tbl(head, rows, cap=None):
             + ''.join('<tr>' + ''.join((f'<th scope="row">{c}</th>' if i == 0 else f'<td>{c}</td>') for i, c in enumerate(r)) + '</tr>' for r in rows) + '</tbody></table></div>')
 def toc(items): return '<p class="toc"><b>On this page:</b> ' + ' · '.join(f'<a href="#{i}">{l}</a>' for i, l in items) + '</p>'
 def price_line(t):
-    b, ca = PR[t['pr']]
-    s = f'For {t["nm"]}, setup is usually {rg(b[0], b[1])} one time and the monthly fee {rg(b[2], b[3])}, plus {usd(b[4])} for each booked appointment that happens.'
-    if ca: s += f' In California the ranges are higher ({rg(ca[0], ca[1])} setup, {rg(ca[2], ca[3])} monthly, {usd(ca[4])} per booked appointment).'
-    return s + ' The first 30 days are a free trial, and after that it is month to month with 30 days\' notice. Final quotes depend on scope.'
+    return ('ToolsBunny publishes the same prices nationwide: Solo is $199 per month plus a $299 one-time setup fee; '
+            'Growth is $249 per month plus a $349 one-time setup fee; Pro is $399 per month plus a $499 one-time setup fee. '
+            'The trial period is 30 days. Confirm the exact workflow scope and any third-party charges in writing.')
+
 
 TBC = {}
 
@@ -54,10 +54,10 @@ def trade_page(t):
 <h2 id="leads">Missed calls and new {nm} leads</h2><p>{e(t['pain'])}</p>
 <h3>When a customer calls and nobody answers</h3>
 <p>Speed to lead decides it, and a {co} losing leads to missed calls is paying for enquiries it never gets to answer. ToolsBunny provides outsourced lead follow-up for {ppl} as a done-for-you service, so you do not hire or train anyone. Each missed call or new enquiry goes through the same short sequence:</p>
-<ol><li>A text from your business name goes out within 60 seconds, at any hour. It works as an auto reply text message for your {biz}.</li>
+<ol><li>A text from your business name goes out promptly after the configured trigger, subject to setup and carrier delivery, at any hour. It works as an auto reply text message for your {biz}.</li>
 <li>The text asks the first questions a {co} needs answered:<ul>{fq}</ul></li>
 <li>If it sounds like {t['urgent']}, you are alerted straight away.</li>
-<li>Otherwise the customer is offered real open times for a {t['visit']}, so they can book their appointment by text message. The visit lands on your calendar.</li></ol>
+<li>Otherwise the customer is offered real open times for a {t['visit']}, so they can request a time by text. The appointment is confirmed only if a supported calendar connection verifies availability; otherwise your team confirms it.</li></ol>
 <p>This is a text-based alternative to an answering service or virtual receptionist. We do not staff a phone line or run an AI voice receptionist, so a caller who needs to talk to someone is told you will call back, and you get the alert. {e(t['resp'])}</p>
 <h2 id="quotes">Estimates, quotes and unpaid invoices</h2>
 <p>Why don't {cust} respond to estimates and quotes? Often because {why}. A quote nobody follows up on is not a no; it is an unanswered question.</p>
@@ -73,8 +73,8 @@ def trade_page(t):
 {faq([
  (f'How do I get more {nm} leads and win more jobs?', f'ToolsBunny does not do lead generation, sell leads or run ads. We make sure the leads you already get are answered fast and followed up, which is often the cheapest way to grow a {biz}: more of the enquiries you pay for turn into booked jobs.'),
  (f'How should a {co} handle lead and sales follow-up?', f'Reply within minutes, ask a few useful questions, book a time, then follow an estimate until the customer decides. A few customer service tips for a {co}: reply within minutes, give a clear next step and follow up politely. That is what we run for you.'),
- (f'What software or CRM do {ppl} need for scheduling and automation?', f'You usually do not need new software. We work with what you already use, such as Jobber or Housecall Pro, and we do not claim one is the best CRM or the best business software for everyone. Appointment scheduling and automation tools can help, but someone still has to write the messages and watch the replies, and that is the part we do.'),
- (f'Can you work as an AI receptionist or answering service for my {co}?', 'Not as a live phone answering service or an AI voice receptionist. We reply by text and email within 60 seconds, flag emergencies and book visits. If you need calls answered live, you may want a receptionist service alongside us.'),
+ (f'What software or CRM do {ppl} need for scheduling and automation?', f'You usually do not need new software. We work with what you already use, your existing CRM or field-service system, if the required connection is supported, and we do not claim one is the best CRM or the best business software for everyone. Appointment scheduling and automation tools can help, but someone still has to write the messages and watch the replies, and that is the part we do.'),
+ (f'Can you work as an AI receptionist or answering service for my {co}?', 'Not as a live phone answering service or an AI voice receptionist. We reply by text and email promptly after the configured trigger, subject to setup and carrier delivery, flag emergencies and book visits. If you need calls answered live, you may want a receptionist service alongside us.'),
  (f'Is texting {cust} legal?', 'In the US, automated and marketing texts generally need the customer\'s consent, and every message must offer STOP to opt out. We use opt-in forms, STOP replies and carrier registration. This is general information, not legal advice. See the <a href="/missed-call-text-back-faq-tcpa-rules/">FAQ</a> for the rules in more detail.'),
  (f'Can I use text message marketing for my {co}?', 'Only with consent. We send service messages, follow-ups and reminders to people who contacted you or agreed to hear from you. We do not blast purchased lists.'),
  (f'What business admin tasks can you take off my plate?', f'{t["admin"][0].upper() + t["admin"][1:]}. Anything involving money or customers stays under your approval.'),
@@ -94,9 +94,9 @@ TBC['outdoor'] = f'''<h1>🌿 Pool, pest and landscaping</h1><p style="font-size
 def by_trade_rows(fn): return [[link(t['slug']), *fn(t)] for t in T]
 
 TBC['reply'] = '{{BASE_NO_CTA}}' + f'''
-<h2>How instant lead reply works for contractors</h2><ol><li>A new lead arrives from your website form, ad or a missed call.</li><li>Within 60 seconds the customer gets a text or email from your business name.</li><li>It asks the first questions for your trade and checks for emergencies.</li><li>Urgent cases are flagged to you. Everyone else is offered real open times and booked into your calendar.</li><li>You see every conversation, and the monthly report shows reply times and bookings.</li></ol>
+<h2>How instant lead reply works for contractors</h2><ol><li>A new lead arrives from your website form, ad or a missed call.</li><li>Promptly after the configured trigger, subject to setup and carrier delivery the customer gets a text or email from your business name.</li><li>It asks the first questions for your trade and checks for emergencies.</li><li>Urgent cases are flagged to you. For other enquiries, the customer can share a preferred time. A visit is confirmed only when a supported calendar connection verifies availability; otherwise your team confirms it.</li><li>You see every conversation, and the monthly report shows reply times and bookings.</li></ol>
 <h2>How fast should a company respond to a new lead?</h2>
-<p>Fast enough that the customer has not yet called someone else. Our target is 60 seconds, at any hour, because most customers contact several companies and the first useful reply tends to get the visit. Faster responses matter most in these trades:</p>
+<p>Fast enough that the customer has not yet called someone else. Our goal is a prompt reply, subject to the configured workflow, integration and carrier delivery, because most customers contact several companies and the first useful reply tends to get the visit. Faster responses matter most in these trades:</p>
 {tbl(['Trade', 'How fast to respond', 'First question we ask'], by_trade_rows(lambda t: [e(t['resp']), e(t['firstq'][0])]), 'Response speed by trade')}
 <h2>Missed call text back, answering service or a receptionist?</h2>
 <p>If you are comparing ways to handle calls you cannot answer, this is how they usually differ. Details vary by provider, so check each one.</p>
@@ -104,12 +104,12 @@ TBC['reply'] = '{{BASE_NO_CTA}}' + f'''
  ['Missed call text back software', 'You set it up and run it', 'No', 'Yes', 'Usually extra setup'],
  ['Answering service or virtual receptionist', 'Their staff answer your phone', 'Yes', 'Varies', 'Usually not'],
  ['Hiring a receptionist', 'Your employee', 'Yes, during their hours', 'If trained to', 'If you assign it'],
- ['ToolsBunny', 'Our team, done for you', 'No', 'Yes, within 60 seconds', 'Yes, day 1, 3 and 7']], 'Ways to handle missed calls')}
+ ['ToolsBunny', 'Our team, done for you', 'No', 'Yes, promptly after the configured trigger, subject to setup and carrier delivery', 'Yes, day 1, 3 and 7']], 'Ways to handle missed calls')}
 <h2>Questions about instant lead reply</h2>{faq([
- ('How does missed call text back work?', 'When a call goes unanswered, a text goes out to the caller within 60 seconds asking what they need. See <a href="/how-missed-call-text-back-works/">how it works</a> for the full path from form to first week.'),
+ ('How does missed call text back work?', 'When a call goes unanswered, a text goes out to the caller promptly after the configured trigger, subject to setup and carrier delivery asking what they need. See <a href="/how-missed-call-text-back-works/">how it works</a> for the full path from form to first week.'),
  ('Is it a done-for-you missed call text back service?', 'Yes. We write the scripts with you, run the replies and hand warm leads to your team. You do not have to learn new software.'),
- ('Does it work with Jobber, Housecall Pro or GoHighLevel?', 'Some field-service and CRM tools offer their own text-back features, and the options change, so check each one. Our work is what happens around the tool: the questions, the booking and the follow-up. We aim to work inside whatever you already use.'),
- ('What about after-hours lead response for home services?', 'Texts and emails go out at any hour. Urgent cases such as leaks, no-heat calls or flooding are flagged to a person on your team, because this is a text service and not a staffed phone line.')])}
+ ('Does it work with Jobber, Housecall Pro or GoHighLevel?', 'Compatibility depends on the exact product, account and required permissions. We confirm the specific connection during onboarding and do not claim universal compatibility. If your system has its own texting features, compare those with the proposed workflow before starting.'),
+ ('What about after-hours lead response for home services?', 'Configured workflows may run outside normal business hours, subject to integration and carrier delivery. Urgent situations are routed according to the approved hand-off rules; this is not a staffed phone line.')])}
 <h2>Instant reply for your trade</h2><div class="g">{''.join(f'<a class="box" href="/{t["slug"]}/"><h3>{t["emoji"]} {t["n"]}</h3><p>{e(t["resp"])}</p></a>' for t in T[:6])}</div>{{{{CTA}}}}'''
 
 def quote_sample(t): return f'Hi [name], it\'s [business]. Just checking in on your {t["est"]}. Any questions I can answer?'
@@ -165,32 +165,12 @@ TBC['back-office'] = '{{BASE_NO_CTA}}' + f'''
 # ---------- home & shared pages ----------
 TBC['home'] = '{{BASE_NO_CTA}}' + f'''
 <h2>Lead follow-up for contractors and home service businesses</h2>
-<p>ToolsBunny is a done-for-you lead follow-up service for small contractors. We handle missed call text back for home service businesses, reply to new enquiries, book the visit, chase quotes and invoices, and keep your records straight, so you do not need new software or a new hire.</p>
+<p>ToolsBunny is a done-for-you lead follow-up service for small contractors. We handle missed call text back for home service businesses, reply to new enquiries, coordinate appointment requests, follow up on quotes and invoices, and keep your records straight, so you do not need new software or a new hire.</p>
 <h2>How to stop losing leads as a contractor</h2><ul><li><b>Reply fast.</b> Most customers contact several companies, and speed to lead decides who gets the visit.</li><li><b>Book, do not just answer.</b> Offer real times instead of asking them to call back.</li><li><b>Follow up.</b> Leads that go cold usually need two or three friendly nudges.</li><li><b>Keep records.</b> Every conversation logged means nothing falls through the cracks.</li></ul>
 <h2>Run from India, built for the US</h2><p>ToolsBunny is outsourced lead follow-up for US contractors, operated from India, and it serves home-service businesses across the United States. Working remotely by text and email keeps the service affordable, and it lets us reply and handle admin while your crew is on site. See <a href="/lead-follow-up-service-areas-all-50-states/">where we work</a> and <a href="/about/">about us</a>.</p>{{{{CTA}}}}'''
 
-TBC['pricing'] = '{{BASE_NO_CTA}}' + f'''
-<h2>Lead follow-up pricing by trade</h2>
-{tbl(['Trade', 'Setup (one time)', 'Monthly', 'Per booked appointment'], [[link(t['slug'], t['n']), rg(*PR[t['pr']][0][:2]) + (f' ({rg(*PR[t["pr"]][1][:2])} in California)' if PR[t['pr']][1] else ''), rg(*PR[t['pr']][0][2:4]) + (f' ({rg(*PR[t["pr"]][1][2:4])} in California)' if PR[t['pr']][1] else ''), usd(PR[t['pr']][0][4]) + (f' ({usd(PR[t["pr"]][1][4])} in California)' if PR[t['pr']][1] else '')] for t in T], 'Price ranges in USD')}
-<h2>Comparing your options</h2>
-<p>These are different kinds of help, so compare them on what you need done. Some are better than us at some jobs, and we say so below. Many of them also work alongside ToolsBunny.</p>
-<div class="tw" tabindex="0" role="region" aria-label="How each option typically handles lead follow-up"><table class="tbl"><caption>How each option typically handles lead follow-up</caption><thead><tr><th scope="col">What you need</th><th scope="col">Software platforms</th><th scope="col">Live receptionist services</th><th scope="col">AI phone assistants</th><th scope="col" class="mint">ToolsBunny</th></tr></thead><tbody><tr><th scope="row">Who does the work</th><td>You or your office set it up and run it</td><td>Their staff, on the phone</td><td>You configure and monitor it</td><td class="mint">Our team, for you</td></tr><tr><th scope="row">A person answers calls live</th><td>No</td><td><b>Yes. This is their strength</b></td><td>No, automated voice</td><td class="mint">No. We do not answer calls live</td></tr><tr><th scope="row">Replies to missed calls, forms and texts within a minute</th><td>If you build and keep the automation running</td><td>Mostly calls only</td><td>Mostly calls only</td><td class="mint"><b>Yes, within 60 seconds</b></td></tr><tr><th scope="row">Books the visit on your calendar</th><td>Usually, once configured</td><td>Depends on the plan</td><td>Depends on the tool</td><td class="mint"><b>Yes</b></td></tr><tr><th scope="row">Chases open quotes and unpaid invoices</th><td>Often possible, but you build and monitor it</td><td>Usually not included</td><td>Usually not included</td><td class="mint"><b>Yes. Money messages need your approval</b></td></tr><tr><th scope="row">Admin, CRM updates and a monthly report</th><td>Your office</td><td>No</td><td>No</td><td class="mint"><b>Yes</b></td></tr><tr><th scope="row">One system for dispatch, invoicing and payroll</th><td><b>Yes, with field-service software</b></td><td>No</td><td>No</td><td class="mint">No. We work inside the tools you already use</td></tr><tr><th scope="row">Your time each week</th><td>Ongoing</td><td>Low</td><td>Some monitoring</td><td class="mint"><b>Low. You read the monthly report</b></td></tr><tr><th scope="row">Commitment</th><td>Usually a subscription, terms vary</td><td>Terms vary</td><td>Terms vary</td><td class="mint"><b>30-Day Free Trial, then month to month, 30 days' notice</b></td></tr><tr><th scope="row">Time to start</th><td>Setup and learning time</td><td>Varies</td><td>Varies</td><td class="mint">Week-1 onboarding. Texting needs carrier registration, which can take a few weeks. Email can start sooner</td></tr><tr><th scope="row">Where the team is</th><td>Varies</td><td>Varies</td><td>Not applicable</td><td class="mint">India, serving US businesses</td></tr></tbody></table></div>
-<p style="font-size:14px">Based on how each type of option is usually sold. Features and prices change, so check with each provider before you decide.</p>
-<h3>Which one fits you?</h3>
-<div class="g">
-<div class="box mint"><h3>You are a small crew and leads slip away</h3><p>Calls and texts go unanswered while you are on site, quotes go quiet, and you have no time to run software. <b>This is who ToolsBunny is built for.</b> We reply in 60 seconds, book the visit and chase the quote, and you can leave after 30 days' notice.</p><a class="btn c" href="/contact/">Start Your 30-Day Free Trial</a></div>
-<div class="box"><h3>You need a person to answer every call live</h3><p>Choose a live receptionist service. We do not answer calls by voice. If your callers also text and fill in forms, you can use both.</p></div>
-<div class="box"><h3>You want one system to run the whole company</h3><p>Choose field-service software for dispatch, invoicing and payroll. We do not replace it. We work inside it and handle the follow-up that nobody has time for.</p></div>
-<div class="box"><h3>You have an office manager who likes building systems</h3><p>A software platform can be a good fit if that person has the time to set it up and keep it running. If that time does not exist, a done-for-you service is the safer choice.</p></div>
-</div>
-<h2>Pricing questions</h2>{faq([
- ('How much does a lead follow-up service cost?', 'See the table above. It is one setup fee, one monthly fee and a small fee for each booked appointment that happens.'),
- ('How much does missed call text back cost?', 'Missed call text back is part of the lead reply service. Pricing depends on your trade, and SMS usage may be billed at cost plus a small margin.'),
- ('Is there a free trial of the lead follow-up service?', 'Yes. The first 30 days are a free trial with no ToolsBunny fees.'),
- ('Is there a contract? Month to month, no contract.', 'No long contract. After the free trial it is month to month with 30 days\' notice. Email is fine.'),
- ('Is it cheaper than hiring a receptionist?', 'It depends on your hours and call volume. A receptionist can answer live calls, which we do not. We handle texts, booking and follow-up, usually for far less than a salary.'),
- ('Looking for alternatives to Podium, Smith.ai, Ruby, Numa, Hatch, Thryv or ServiceTitan?', 'They are different kinds of product. Podium, Hatch, Thryv, GoHighLevel and ServiceTitan are software platforms; Smith.ai and Ruby are live receptionist services; Numa is an AI phone assistant. ToolsBunny is a done-for-you service, so it is closer to an alternative to doing the work yourself. We are not a replacement for a field-service system such as ServiceTitan.')])}
-{{{{CTA}}}}'''
+TBC['pricing'] = '{{BASE_NO_CTA}}' + '<p>See the nationwide Solo, Growth and Pro plans above. Prices are the same in every US state.</p>'
+
 
 TBC['faq'] = '{{BASE_NO_CTA}}' + f'''
 <h2>Texting rules and consent</h2><p>US texting rules are strict. This section is general information, not legal advice, so check your own situation with a lawyer.</p>{faq([
@@ -201,12 +181,12 @@ TBC['faq'] = '{{BASE_NO_CTA}}' + f'''
  ('What is A2P 10DLC registration for a small business?', 'It is the carrier registration US business texting needs on standard 10-digit numbers. You register your brand and the type of messages you send. It can take a few weeks, so we start early. Email can start sooner.'),
  ('What are STOP and HELP keywords?', 'Customers can reply STOP to opt out and HELP to get help. Text compliance means carriers expect businesses to honor both. We do, right away.')])}
 <h2>Working with us</h2>{faq([
- ('Can you work with my current tools?', 'We aim to work with whatever you use, such as Jobber or Housecall Pro, and say so if something will not work.'),
+ ('Can you work with my current tools?', 'We aim to work with whatever you use, your existing CRM or field-service system, if the required connection is supported, and say so if something will not work.'),
  ('Do you run from the US?', 'ToolsBunny is run from India and serves businesses in all 50 US states and Washington, D.C. See <a href="/lead-follow-up-service-areas-all-50-states/">areas we serve</a>.')])}
 {{{{CTA}}}}'''
 
 TBC['how'] = '{{BASE_NO_CTA}}' + f'''
-<h2>How does missed call text back work?</h2><ol><li><b>A call goes unanswered.</b> Your phone line forwards the missed call to our system.</li><li><b>A text goes out.</b> Within 60 seconds the caller gets a message from your business name that asks what they need.</li><li><b>We qualify.</b> The caller answers a few questions, and emergencies are flagged to you.</li><li><b>We book.</b> Real open times are offered and the visit lands in your calendar.</li><li><b>We follow up.</b> Quotes, reminders and reviews continue from there.</li></ol><p>Texting needs consent and carrier registration, which is why week 1 covers consent and scripts. See the <a href="/missed-call-text-back-faq-tcpa-rules/">FAQ</a>.</p>{{{{CTA}}}}'''
+<h2>How does missed call text back work?</h2><ol><li><b>A call goes unanswered.</b> A supported phone integration or agreed call-routing setup identifies an eligible missed call.</li><li><b>A text is sent.</b> After the configured trigger, subject to setup, consent and carrier delivery, the caller receives an approved message from your business.</li><li><b>The enquiry is routed.</b> The customer can share what they need, and the reply is sent to the person responsible under the agreed hand-off rules.</li><li><b>A visit is coordinated.</b> The customer can share a preferred time. An appointment is confirmed only when a supported calendar connection verifies availability; otherwise your team confirms it.</li><li><b>Follow-up continues.</b> Approved estimate reminders and other agreed workflows run according to their own timing and stop conditions.</li></ol><p>Texting requires appropriate consent and may require carrier registration. Confirm the exact phone, CRM and calendar setup before activation. See the <a href="/missed-call-text-back-faq-tcpa-rules/">FAQ</a>.</p>{{{{CTA}}}}'''
 
 TBC['calculator'] = '{{BASE_NO_CTA}}' + f'''
 <h2>How the calculator works</h2><p>It multiplies four numbers: enquiries a month, the share missed or answered late, your close rate and your average job value. With the starting values, 40 enquiries × 25% missed × 20% close rate × $3,000 comes to about $6,000 a month tied to slow replies.</p>
@@ -222,7 +202,7 @@ TBC['writer'] = '{{BASE_NO_CTA}}' + f'''
 <div class="box"><h3>Overdue invoice message to customer</h3><p>Hi [name], the invoice of [amount] from [date] is now overdue. Please let us know today when we can expect payment or if there is a problem we can help with.</p></div></div>{{{{CTA}}}}'''
 
 TBC['demo'] = '{{BASE_NO_CTA}}' + f'''
-<h2>What the demo shows</h2><p>It is a missed call text back demo and lead follow-up demo for contractors, using a made-up roofing business. You will see a missed call, a text in seconds, an emergency flagged, a visit booked, an estimate followed up and a review requested.</p>{{{{CTA}}}}'''
+<h2>What the demo shows</h2><p>It is a missed call text back demo and lead follow-up demo for contractors, using a made-up roofing business. You will see an illustrative missed call, a sample text exchange, a human hand-off, estimate follow-up and a review request. The example uses sample data and is not a live connection to a contractor account.</p>{{{{CTA}}}}'''
 
 TBC['contact'] = '{{BASE}}' + f'''
 <h2>Text-message consent wording for your own forms</h2><p>If your business texts customers, your forms need clear consent. Here is sample wording, adapted from our own form, for a home-service business. It is general information, not legal advice.</p>
@@ -254,7 +234,7 @@ def areas_page():
                 if k in d.lower(): slugs += [x for x in v if x not in slugs]
         ms = [m[0] for m in metros if m[1] == code]
         drv = 'Steady, year-round demand across trades' if gen else '; '.join(lc(d) if i else d for i, d in enumerate(ds))
-        if note and note != 'Standard pricing': drv += f'. {note}'
+        if note and note != 'Standard pricing' and 'price' not in str(note).lower(): drv += f'. {note}'
         tr = 'All trades' if gen else ', '.join(link(x) for x in slugs)
         rows_.append([f'<span id="{slugify(s)}">{s}</span>', e(drv), tr, e(', '.join(ms)) or '—'])
     out.append(tbl(['State', 'What drives demand', 'Trades most affected', 'Metro areas we support'], rows_, 'Demand by state'))

@@ -11,7 +11,7 @@ Needs: python3, playwright (with chromium). Steps:
 Edit page text in build/src/app.js, titles/descriptions in build/src/pages.json,
 legal name/address/phone in config.js.
 """
-import os,re,json,hashlib,glob,http.server,threading,socketserver,datetime,html,functools
+import os,re,json,hashlib,glob,http.server,threading,socketserver,datetime,html,functools,shutil
 from playwright.sync_api import sync_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));S=R+'/build/src'
 SITE='https://toolsbunny.com'
@@ -66,7 +66,8 @@ rendered={}
 tmp=R+'/_render'
 os.makedirs(tmp,exist_ok=True)
 with sync_playwright() as pw:
-    b=pw.chromium.launch();ctx=b.new_context();ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(f'http://127.0.0.1:{port}') else r.abort())
+    chrome=shutil.which('chromium') or shutil.which('chromium-browser')
+    b=pw.chromium.launch(executable_path=chrome) if chrome else pw.chromium.launch();ctx=b.new_context();ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(f'http://127.0.0.1:{port}') else r.abort())
     for k in pages:
         open(f'{tmp}/{k}.html','w').write(shell(k,basic_head(k),extra='<script src="/build/src/content.js"></script>\n'))
         pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))

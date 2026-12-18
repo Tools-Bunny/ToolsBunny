@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');
 const base=process.argv[2];const R=__dirname+'/..';
 const keys=['','reply','followup','recall','reviews','back-office','roofing','hvac','plumbing','solar','outdoor','pest-control','pool-service','landscaping','restoration','foundation-repair','remodeling','areas','demo','calculator','writer','pricing','how','about','faq','contact','privacy','terms'];
 let fail=0;const ok=(c,m)=>{if(!c){fail++;console.log('FAIL',m)}};
-(async()=>{const b=await chromium.launch();
+(async()=>{const b=await chromium.launch(fs.existsSync('/usr/bin/chromium')?{executablePath:'/usr/bin/chromium'}:{});
 const ctx=await b.newContext({viewport:{width:390,height:844}});
 const reqs=[];
 await ctx.route('**/*',r=>{const u=r.request().url();reqs.push(u);u.startsWith(base)?r.continue():r.abort()});
@@ -34,9 +34,12 @@ await pg.click('#ckset');await pg.click('[data-ck=no]');await pg.reload();ok(!(a
 // keyboard: first Tab hits skip link, Enter moves to main
 pg=await (await b.newContext()).newPage();await pg.goto(base+'/lead-follow-up-service-pricing/');await pg.keyboard.press('Tab');
 ok(await pg.evaluate(()=>document.activeElement.className==='skip'),'skip not first tab');
-// pricing
-await pg.selectOption('#tr','Roofing');let a=await pg.textContent('#q');await pg.selectOption('#loc','CA');let c=await pg.textContent('#q');ok(a!==c&&c.includes('$700'),'CA pricing not applied '+c.slice(0,80));
-await pg.selectOption('#tr','HVAC');ok((await pg.textContent('#q')).includes('$400'),'HVAC price');
+// pricing: nationwide plans only; no location selector or California-specific price
+await pg.goto(base+'/lead-follow-up-service-pricing/');
+const pricingText=await pg.locator('main').innerText();
+ok(pricingText.includes('$199')&&pricingText.includes('$249')&&pricingText.includes('$399'),'nationwide plan prices missing');
+ok(!/California.{0,80}\$|\$[0-9,]+.{0,80}California/i.test(pricingText),'location-specific pricing found');
+ok((await pg.locator('#tr').count())===0&&(await pg.locator('#loc').count())===0,'obsolete location pricing controls found');
 // hash redirects
 await pg.goto(base+'/#reply');await pg.waitForURL('**/reply/');await pg.goto(base+'/#admin');await pg.waitForURL('**/back-office/');
 await pg.goto(base+'/missed-call-text-back-demo/#followup');await pg.waitForTimeout(400);ok(pg.url().endsWith('/missed-call-text-back-demo/#followup'),'demo hash redirected');
